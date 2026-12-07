@@ -48,20 +48,20 @@ Gem::Specification.new do |s|
     s.specification_version = 4
 
     if Gem::Version.new(Gem::VERSION) >= Gem::Version.new('1.2.0') then
-      s.add_runtime_dependency(%q<resque>, ["~> 1.19"])
+      s.add_runtime_dependency(%q<resque>, [">= 1.27"])
       s.add_development_dependency(%q<ruby-debug19>, [">= 0"])
       s.add_development_dependency(%q<minitest>, [">= 2"])
       s.add_development_dependency(%q<bundler>, [">= 0"])
       s.add_development_dependency(%q<jeweler>, [">= 0"])
     else
-      s.add_dependency(%q<resque>, ["~> 1.19"])
+      s.add_dependency(%q<resque>, [">= 1.27"])
       s.add_dependency(%q<ruby-debug19>, [">= 0"])
       s.add_dependency(%q<minitest>, [">= 2"])
       s.add_dependency(%q<bundler>, [">= 0"])
       s.add_dependency(%q<jeweler>, [">= 0"])
     end
   else
-    s.add_dependency(%q<resque>, ["~> 1.19"])
+    s.add_dependency(%q<resque>, [">= 1.27"])
     s.add_dependency(%q<ruby-debug19>, [">= 0"])
     s.add_dependency(%q<minitest>, [">= 2"])
     s.add_dependency(%q<bundler>, [">= 0"])

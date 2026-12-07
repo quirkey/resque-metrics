@@ -1,6 +1,7 @@
 dir = File.dirname(File.expand_path(__FILE__))
 require 'rubygems'
 require 'bundler'
+require 'fileutils'
 begin
   Bundler.setup(:default, :development)
 rescue Bundler::BundlerError => e
@@ -8,11 +9,13 @@ rescue Bundler::BundlerError => e
   $stderr.puts "Run `bundle install` to install missing gems"
   exit e.status_code
 end
-require 'minitest/autorun'
 
 $LOAD_PATH.unshift(File.join(File.dirname(__FILE__), '..', 'lib'))
 $LOAD_PATH.unshift(File.dirname(__FILE__))
 $TESTING = true
+
+# Run jobs in-process so hook callbacks are visible to the test.
+ENV['FORK_PER_JOB'] = 'false'
 
 require 'resque/metrics'
 
@@ -34,28 +37,27 @@ else
   # kill it when they end
   #
 
+  pidfile = File.join(dir, "redis-test.pid")
   at_exit do
-    next if $!
+    next unless File.exist?(pidfile)
 
-    if defined?(MiniTest)
-      exit_code = MiniTest::Unit.new.run(ARGV)
-    else
-      exit_code = Test::Unit::AutoRunner.run
+    pid = File.read(pidfile).to_i
+    if pid > 0
+      puts "Killing test redis server..."
+      Process.kill("KILL", pid) rescue nil
     end
-
-    pid = `ps -e -o pid,command | grep [r]edis-test`.split(" ")[0]
-    puts "Killing test redis server..."
-    Process.kill("KILL", pid.to_i)
+    FileUtils.rm_f(pidfile)
     FileUtils.rm_rf("#{dir}/dump.rdb")
-    exit exit_code
   end
 
   puts "Starting redis for testing at localhost:9736..."
-  `redis-server #{dir}/redis-test.conf`
+  system("redis-server", "#{dir}/redis-test.conf") || abort("Failed to start redis-server")
 
   redis_port = 9736
 end
 Resque.redis = "localhost:#{redis_port}:2"
+
+require 'minitest/autorun'
 
 class SomeJob
   extend Resque::Metrics
@@ -63,7 +65,7 @@ class SomeJob
   @queue = :jobs
 
   def self.perform(x, y)
-    sleep rand * 0.01
+    sleep 0.02
   end
 
 end

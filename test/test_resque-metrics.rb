@@ -1,6 +1,6 @@
 require 'helper'
 
-class TestResqueMetrics < MiniTest::Unit::TestCase
+class TestResqueMetrics < Minitest::Test
   def setup
     Resque.redis.flushall
 
