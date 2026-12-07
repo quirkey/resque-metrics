@@ -26,7 +26,7 @@ module Resque
         end
 
         def register_job(job)
-          redis.sadd('_metrics_:known_jobs', job)
+          redis.sadd('_metrics_:known_jobs', job.to_s)
         end
 
         def known_jobs

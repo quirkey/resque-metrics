@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [resque-3, master]
+  pull_request:
+    branches: [resque-3, master]
+
+jobs:
+  test:
+    name: ruby ${{ matrix.ruby-version }} / resque ${{ matrix.resque-version }} / redis ${{ matrix.redis-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby-version:
+          - "3.4"
+          - "4.0"
+        resque-version:
+          - "~> 1.27"
+          - "~> 2.0"
+          - "~> 3.0"
+        # Published redis gem majors. There is no redis gem 7 or 8.
+        redis-version:
+          - "4"
+          - "5"
+          - "6"
+        exclude:
+          # Resque 1.27 targets the redis 4 client. Later majors are skipped,
+          # matching resque-loner.
+          - resque-version: "~> 1.27"
+            redis-version: "5"
+          - resque-version: "~> 1.27"
+            redis-version: "6"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby-version }}
+      - name: Install Redis server
+        run: sudo apt-get update && sudo apt-get install -y redis-server
+      - name: Install gems
+        run: |
+          ruby -i -ne 'print unless /gem\s+[\x27"]resque[\x27"]/' Gemfile
+          bundle add resque --skip-install --version '${{ matrix.resque-version }}'
+          bundle add redis --skip-install --version '~> ${{ matrix.redis-version }}.0'
+          bundle install
+      - name: Show resolved versions
+        run: |
+          bundle show resque
+          bundle show redis
+      - name: Test
+        run: bundle exec rake
